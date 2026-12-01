@@ -786,8 +786,13 @@ class Fleet:
                 run.create(task['goal'], task.get('base', 'HEAD'), options)
 
     def status(self):
-        return [{'id': task['id'], 'repo': task['repo'], 'worktree': str(run.worktree), 'branch': run.branch,
-                 **run.state(), 'activity': read_activity(run.dir / 'activity.json')} for task, run in self.runs()]
+        rows = []
+        for task, run in self.runs():
+            state, pr = run.state(), read_pr(run.dir / 'pr.json')
+            rows.append({'id': task['id'], 'repo': task['repo'], 'worktree': str(run.worktree),
+                         'branch': run.branch, **state, 'activity': read_activity(run.dir / 'activity.json'),
+                         'pr': pr, 'stage': stage_status(run.dir / 'goal.md', pr, state.get('last_response'))})
+        return rows
 
     def note(self, task_id, text):
         for task, run in self.runs():
